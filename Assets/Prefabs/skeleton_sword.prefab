@@ -135,7 +135,7 @@ Rigidbody2D:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
@@ -154,6 +154,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   type: 1
   duration: 2
+  damage: 1
+  explosive: 0
 --- !u!58 &-7086675388304309888
 CircleCollider2D:
   m_ObjectHideFlags: 0
