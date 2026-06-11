@@ -21,11 +21,19 @@ public class GroundCheck
 
     public bool CheckIsGrounded()
     {
+        Vector2 boxCenter = new Vector2(collider.bounds.center.x, collider.bounds.min.y);
+
+        // (0.95f) thinner so hugging a wall doesn't accidentally trigger the ground check
+        Vector2 boxSize = new Vector2(collider.bounds.size.x * 0.95f, groundCheck_r * 2f);
+
         if (!isGrounded && rb.linearVelocityY <= 0)
         {
-            isGrounded = Physics2D.OverlapCircle(playerFeet_pos, groundCheck_r, isGroundLayer);
+            isGrounded = Physics2D.OverlapBox(boxCenter, boxSize, 0f, isGroundLayer);
         }
-        else if (isGrounded) isGrounded = Physics2D.OverlapCircle(playerFeet_pos, groundCheck_r, isGroundLayer);
+        else if (isGrounded)
+        {
+            isGrounded = Physics2D.OverlapBox(boxCenter, boxSize, 0f, isGroundLayer);
+        }
 
         return isGrounded;
     }

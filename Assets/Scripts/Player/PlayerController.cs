@@ -24,6 +24,15 @@ public class PlayerController : MonoBehaviour
     [Range(0.01f, 0.2f)]
     public float groundCheck_r = 0.02f;
 
+    [Header("Aerial Combat")]
+    public float aerialNudgeUp = 1.0f;
+    public float aerialNudgeHorizontal = 3.0f;
+    public float wInputScalar = 1.0f;
+    public float hangtimeDuration = 0.25f;
+
+    private float defaultGravity;
+    private Coroutine hangtimeCoroutine;
+
     //Public props
     [Header("Audio")]
     public AudioClip sword1;
@@ -61,6 +70,7 @@ public class PlayerController : MonoBehaviour
         collider = GetComponent<Collider2D>();
         animator = GetComponent<Animator>();
         audioSource = GetComponent<AudioSource>();
+        defaultGravity = rb.gravityScale;
 
         groundCheck = new GroundCheck(LayerMask.GetMask("Level"), collider, rb, ref groundCheck_r);
 
@@ -119,11 +129,17 @@ public class PlayerController : MonoBehaviour
 
         if (clip_current.Length > 0)
         {
-            if (clip_current[0].clip.name != "sword1" && clip_current[0].clip.name != "sword2" && clip_current[0].clip.name != "sword3") 
+            bool isAttacking = clip_current[0].clip.name == "sword1" ||
+                               clip_current[0].clip.name == "sword2" ||
+                               clip_current[0].clip.name == "sword3";
+
+            if (!isAttacking)
             {
                 combo = false;
                 animator.SetBool("attacking", false);
+
                 if (!isCrouching) rb.linearVelocity = new Vector2(hInput * speed, rb.linearVelocity.y);
+
                 if (Input.GetButtonDown("Fire1"))
                 {
                     animator.SetTrigger("attack");
@@ -131,12 +147,21 @@ public class PlayerController : MonoBehaviour
                 }
                 enemiesHitThisSwing.Clear();
             }
-            else rb.linearVelocity = Vector2.zero;
+            else
+            {
+                if (groundCheck.IsGrounded)
+                {
+                    rb.linearVelocity = Vector2.zero;
+                }
+            }
         }
 
-        if (clip_current[0].clip.name == "sword1" || clip_current[0].clip.name == "sword2")
+        if (clip_current.Length > 0 && (clip_current[0].clip.name == "sword1" || clip_current[0].clip.name == "sword2"))
         {
-            if (Input.GetButtonDown("Fire1")) combo = true;
+            if (Input.GetButtonDown("Fire1"))
+            {
+                combo = true;
+            }
         }
 
         //sprite flip
@@ -243,6 +268,40 @@ public class PlayerController : MonoBehaviour
         combo = true;
     }
 
+    public void TriggerAerialNudgeEvent(int attackComboNumber)
+    {
+        if (groundCheck.IsGrounded) return;
+
+        float hInput = Input.GetAxisRaw("Horizontal");
+        float vInput = Input.GetAxisRaw("Vertical");
+
+        float newVy = aerialNudgeUp;
+        if (vInput > 0 && attackComboNumber == 3)
+        {
+            newVy += wInputScalar;
+        }
+
+        float newVx = 0f;
+        if (hInput != 0)
+        {
+            newVx = Mathf.Sign(hInput) * aerialNudgeHorizontal;
+        }
+
+        rb.linearVelocity = new Vector2(newVx, newVy);
+
+        if (hangtimeCoroutine != null) StopCoroutine(hangtimeCoroutine);
+        hangtimeCoroutine = StartCoroutine(HangtimeRoutine());
+    }
+
+    private IEnumerator HangtimeRoutine()
+    {
+        rb.gravityScale = 0.3f;
+
+        yield return new WaitForSeconds(hangtimeDuration);
+
+        rb.gravityScale = defaultGravity;
+    }
+
     void attackSound()
     {
         AnimatorClipInfo[] clip_current = animator.GetCurrentAnimatorClipInfo(0);
@@ -274,7 +333,7 @@ public class PlayerController : MonoBehaviour
         if (selectedHitbox == null)
             return;
 
-        ContactFilter2D filter = new ContactFilter2D().NoFilter();
+        ContactFilter2D filter = ContactFilter2D.noFilter;
         List<Collider2D> results = new List<Collider2D>();
 
         int hits = Physics2D.OverlapCollider(selectedHitbox, filter, results);
